@@ -13,9 +13,7 @@
   const niceDate = v => { if (!isValidDate(v)) return '날짜 미정'; const d = new Date(v + 'T12:00:00'); return `${v.slice(0,4)}.${Number(v.slice(5,7))}.${Number(v.slice(8,10))} (${['일','월','화','수','목','금','토'][d.getDay()]})`; };
   const uniqueId = () => 'gt_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
   const idSafe = v => String(v || '').replace(/[^A-Za-z0-9_-]/g, '_');
-  const state = {open:false,admin:false,ready:false,error:'',db:null,fs:null,auth:null,gatherings:[],members:[],selectedId:'',busy:false,draftExtras:[],editingId:null};
-  const pickKey = eventId => 'brothers_tc_gathering_member_' + eventId;
-  const memo = {get(k){try{return localStorage.getItem(k)||'';}catch(_){return '';}},set(k,v){try{localStorage.setItem(k,v);}catch(_){}}};
+  const state = {open:false,admin:false,ready:false,error:'',db:null,fs:null,auth:null,gatherings:[],members:[],selectedId:'',busy:false,draftExtras:[],editingId:null,selectedParticipant:''};
   const statuses = [{id:'yes',label:'참석',icon:'✓'},{id:'maybe',label:'미정',icon:'?'},{id:'no',label:'불참',icon:'×'}];
   const members = () => state.members.filter(m => m.active !== false).sort((a,b) => (Number(a.sortOrder)||999) - (Number(b.sortOrder)||999) || String(a.name).localeCompare(String(b.name),'ko'));
   const sortedEvents = () => [...state.gatherings].sort((a,b) => {
@@ -72,6 +70,29 @@
     #brothers-gatherings .gt-status-buttons{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
     #brothers-gatherings .gt-status-buttons .gt-btn{min-width:90px}
     #brothers-gatherings .gt-status-buttons .is-selected{outline:3px solid #d3ff80;outline-offset:2px}
+    /* Clickable, fully visible member roster. No dropdown and no personal login. */
+    #brothers-gatherings .gt-roster-board{border-top:1px solid #eaf0e5;margin-top:20px;padding-top:19px}
+    #brothers-gatherings .gt-roster-board h3{font-size:19px;margin:0 0 6px;color:#203624}
+    #brothers-gatherings .gt-name-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:15px}
+    #brothers-gatherings .gt-person-card{min-width:0;background:#fbfdf9;border:1px solid #dfe8da;border-radius:13px;overflow:hidden;transition:border-color .2s,background .2s}
+    #brothers-gatherings .gt-person-card.gt-has-yes{background:#f4fbe9;border-color:#cde7a6}
+    #brothers-gatherings .gt-person-card.gt-has-no{background:#fff8f6;border-color:#f0dcd5}
+    #brothers-gatherings .gt-person-card.gt-has-maybe{background:#fffdf3;border-color:#eae4c3}
+    #brothers-gatherings .gt-person-card.is-open{border:2px solid #77a53d;background:#fff}
+    #brothers-gatherings .gt-name-button{width:100%;border:0;background:transparent;color:#22362a;display:flex;align-items:center;gap:9px;justify-content:space-between;padding:13px 12px;text-align:left;font-size:15px;font-weight:800}
+    #brothers-gatherings .gt-name-button:focus-visible{outline:3px solid #75b132;outline-offset:-4px}
+    #brothers-gatherings .gt-name-label{min-width:0;display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+    #brothers-gatherings .gt-member-type{font-size:10px;font-weight:650;color:#849082;white-space:nowrap}
+    #brothers-gatherings .gt-person-status{white-space:nowrap;font-size:12px;font-weight:750;border-radius:99px;padding:5px 7px;background:#e8ece4;color:#637163}
+    #brothers-gatherings .gt-person-status.yes{background:#def4c0;color:#365b19}
+    #brothers-gatherings .gt-person-status.no{background:#fbe4dc;color:#9c4630}
+    #brothers-gatherings .gt-person-status.maybe{background:#fff0bd;color:#85620f}
+    #brothers-gatherings .gt-person-actions{display:flex;gap:5px;padding:0 9px 11px;align-items:center}
+    #brothers-gatherings .gt-person-actions button{flex:1;min-width:0;border-radius:8px;padding:9px 4px;font-weight:750;font-size:12px;border:1px solid #dce8d4;background:#f4f8f0;color:#324734}
+    #brothers-gatherings .gt-person-actions button.is-selected{background:#bcff50;border-color:#80ab39;color:#17300d}
+    #brothers-gatherings .gt-person-actions button:focus-visible{outline:2px solid #77a53d;outline-offset:1px}
+    @media (max-width:850px){#brothers-gatherings .gt-name-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media (max-width:390px){#brothers-gatherings .gt-name-grid{grid-template-columns:1fr}}
     #brothers-gatherings .gt-roster-section{margin:18px 0 0;padding:0 0 14px;border-bottom:1px solid #edf2e9}
     #brothers-gatherings .gt-roster-section:last-child{border-bottom:0;padding-bottom:0}
     #brothers-gatherings .gt-roster-section h3{font-size:14px;margin:0 0 10px;color:#34533d}
@@ -184,14 +205,26 @@
       html+='<div class="gt-event-strip">'+events.map(x=>`<button class="gt-tab" data-gt-event="${esc(x.id)}" aria-pressed="${x.id===state.selectedId}">${esc(x.title||'모임')} · ${esc(niceDate(x.date))}</button>`).join('')+'</div>';
       if(e){
         const p=e.participants||[], answers=e.responses||{}, yes=roster(e,'yes').length, maybe=roster(e,'maybe').length, no=roster(e,'no').length;
-        const picked=memo.get(pickKey(e.id)); const current=p.some(x=>x.id===picked)?picked:'';
-        const choice=answers[current]||'';
+        const active=p.some(x=>x.id===state.selectedParticipant)?state.selectedParticipant:'';
         html+=`<div class="gt-card"><div class="gt-kicker">CLUB EVENT</div><h2>${esc(e.title||'모임')}</h2><div class="gt-info"><span>📅 ${esc(niceDate(e.date))}</span><span>🕒 ${esc(e.time||'시간 추후 공지')}</span><span>📍 ${esc(e.place||'장소 추후 공지')}</span></div>${e.description?`<div class="gt-message">${esc(e.description)}</div>`:''}
           ${state.admin?`<div class="gt-actions"><button class="gt-btn light" data-gt-action="edit">✎ 모임 수정 / 참석 대상</button><button class="gt-btn red" data-gt-action="delete">모임 삭제</button></div>`:''}
           <div class="gt-stat-grid"><div class="gt-stat"><b>${yes}</b><small>참석</small></div><div class="gt-stat"><b>${maybe}</b><small>미정</small></div><div class="gt-stat"><b>${no}</b><small>불참</small></div><div class="gt-stat"><b>${p.length-yes-maybe-no}</b><small>미응답</small></div></div>
-          <div class="gt-response"><h3>내 참석 여부 등록 / 변경</h3><label for="gt-person-select" class="gt-muted">본인 이름만 선택해 주세요. 로그인은 필요하지 않습니다.</label><select class="gt-select" id="gt-person-select"><option value="">이름 선택</option>${p.map(x=>`<option value="${esc(x.id)}" ${x.id===current?'selected':''}>${esc(x.name)}${x.type==='extra'?' (준회원·추가)':''}</option>`).join('')}</select>
-          <div class="gt-status-buttons">${statuses.map(s=>`<button class="gt-btn ${s.id===choice?'lime is-selected':'light'}" data-gt-choice="${s.id}" ${!current||state.busy?'disabled':''}>${s.icon} ${s.label}</button>`).join('')}</div><div class="gt-muted">선택 즉시 모든 회원에게 실시간으로 반영됩니다. 언제든 변경 가능합니다.</div></div>
-          ${renderRoster(e,'yes','✓ 참석','yes')}${renderRoster(e,'maybe','? 미정','maybe')}${renderRoster(e,'no','× 불참','no')}${renderRoster(e,'','미응답','blank')}
+          <section class="gt-roster-board"><h3>회원별 참석 여부 · 총 ${p.length}명</h3><div class="gt-muted">본인 이름을 클릭한 뒤 참석 · 미정 · 불참을 선택해 주세요. 모든 회원이 현재 응답을 볼 수 있습니다.</div>
+          <div class="gt-name-grid">${p.map(person=>{
+            const result=answers[person.id]||'';
+            const statusText=result==='yes'?'✓ 참석':result==='maybe'?'? 미정':result==='no'?'× 불참':'미응답';
+            const expanded=active===person.id;
+            return `<div class="gt-person-card ${result?'gt-has-'+result:''} ${expanded?'is-open':''}">
+              <button class="gt-name-button" data-gt-person="${esc(person.id)}" aria-expanded="${expanded}" ${state.busy?'disabled':''}>
+                <span class="gt-name-label">${esc(person.name)}<small class="gt-member-type">${person.type==='extra'?'준회원·추가':'정회원'}</small></span>
+                <span class="gt-person-status ${result}">${statusText}</span>
+              </button>
+              ${expanded?`<div class="gt-person-actions" role="group" aria-label="${esc(person.name)} 참석 여부">
+                ${statuses.map(st=>`<button type="button" data-gt-choice="${st.id}" data-gt-person-id="${esc(person.id)}" aria-pressed="${result===st.id}" class="${result===st.id?'is-selected':''}" ${state.busy?'disabled':''}>${st.icon} ${st.label}</button>`).join('')}
+              </div>`:''}
+            </div>`;
+          }).join('')}</div>
+          <p class="gt-muted" style="margin:12px 0 0">선택하면 실시간 저장됩니다. 변경할 때도 이름을 다시 누르시면 됩니다. 평소 운동 출석률과는 별개입니다.</p></section>
           </div>`;
       }
     }
@@ -260,17 +293,16 @@
       $('#gt-modal')?.remove();note('모임이 저장되었습니다.');
     } catch(err) {note('저장 실패: '+displayError(err));} finally {state.busy=false;if(submit)submit.disabled=false;}
   }
-  async function submitResponse(choice) {
+  async function submitResponse(id,choice) {
     const e=selectedEvent(); if(!e||state.busy)return;
-    const id=memo.get(pickKey(e.id));
-    if(!(e.participants||[]).some(p=>p.id===id))return note('본인 이름을 선택해 주세요.');
+    if(!(e.participants||[]).some(p=>p.id===id))return note('참석 대상 이름을 선택해 주세요.');
     state.busy=true;render();
     try {
       // FieldPath updates one nested response, preserving all other member answers.
       await state.fs.updateDoc(state.fs.doc(state.db,'gatherings',e.id),new state.fs.FieldPath('responses',id),choice);
       note('참석 의사가 저장되었습니다.');
     } catch(err){note('응답 등록 실패: '+displayError(err));}
-    finally{state.busy=false;render();}
+    finally{state.busy=false;state.selectedParticipant='';render();}
   }
   async function deleteEvent(){
     const e=selectedEvent(); if(!state.admin||!e)return;
@@ -287,17 +319,12 @@
       const k=action.dataset.gtAction;
       if(k==='create')openModal(false); else if(k==='edit')openModal(true);else if(k==='delete')deleteEvent();else if(k==='add-extra')addExtra();return;
     }
-    const event=e.target.closest('[data-gt-event]');if(event){state.selectedId=event.dataset.gtEvent;render();return;}
-    const choice=e.target.closest('[data-gt-choice]');if(choice){submitResponse(choice.dataset.gtChoice);return;}
+    const event=e.target.closest('[data-gt-event]');if(event){state.selectedId=event.dataset.gtEvent;state.selectedParticipant='';render();return;}
+    const person=e.target.closest('[data-gt-person]');if(person){state.selectedParticipant=state.selectedParticipant===person.dataset.gtPerson?'':person.dataset.gtPerson;render();return;}
+    const choice=e.target.closest('[data-gt-choice]');if(choice){submitResponse(choice.dataset.gtPersonId,choice.dataset.gtChoice);return;}
     const remove=e.target.closest('[data-gt-remove-extra]');if(remove){state.draftExtras.splice(Number(remove.dataset.gtRemoveExtra),1);renderExtraList();return;}
     if(e.target.closest('[data-gt-modal-close]') || e.target.id==='gt-modal'){$('#gt-modal')?.remove();return;}
   },true);
-  document.addEventListener('change',e=>{
-    if(e.target?.id==='gt-person-select'){
-      const ev=selectedEvent();if(!ev)return;
-      memo.set(pickKey(ev.id),e.target.value||'');render();
-    }
-  });
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape' && $('#gt-modal')){$('#gt-modal').remove();return;}
     if(e.key==='Enter' && e.target?.id==='gt-extra-input'){e.preventDefault();addExtra();}
