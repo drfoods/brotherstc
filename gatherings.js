@@ -121,6 +121,8 @@
     #gt-modal .gt-footer{display:flex;gap:9px;justify-content:flex-end;margin-top:19px}
     #gt-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:10010;background:#162a1d;color:#fff;padding:12px 18px;border-radius:11px;box-shadow:0 10px 28px #0004;opacity:0;pointer-events:none;transition:opacity .2s;max-width:min(90vw,600px);font-size:14px}
     #gt-toast.show{opacity:1}
+    /* Keep the hub's original five mobile bottom buttons. */
+    @media (max-width:760px){#gt-menu{display:none!important}}
     @media (max-width:650px){#brothers-gatherings .gt-card{padding:16px}#brothers-gatherings .gt-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#gt-modal .gt-members{grid-template-columns:repeat(2,minmax(0,1fr))}#gt-modal .gt-grid2{grid-template-columns:1fr}}
     `;
     document.head.appendChild(css);
@@ -135,6 +137,23 @@
       button.innerHTML='<span class="ni">♧</span>모임';
       const attendanceLink=nav.querySelector('[data-page="attendance"]');
       if (attendanceLink) attendanceLink.insertAdjacentElement('afterend',button); else nav.appendChild(button);
+    }
+    // Preserve the original five mobile bottom tabs. On Home, repurpose only
+    // the "공지사항" quick-access card for gatherings; leave the actual notice
+    // page, notice section, and admin notice management untouched.
+    const previousMobileEntry = $('#gt-mobile-entry', main);
+    if (previousMobileEntry) previousMobileEntry.remove();
+    const homeNotice = $('.home-quick .quick-card[data-page="notices"]', main);
+    if (homeNotice) {
+      homeNotice.removeAttribute('data-page');
+      homeNotice.setAttribute('data-gt-home-gatherings', '1');
+      homeNotice.setAttribute('aria-label', '모임공지 - 모임 참석 조사 열기');
+      const icon = $('.quick-ico', homeNotice);
+      const title = $('b', homeNotice);
+      const subtitle = $('small', homeNotice);
+      if (icon) icon.textContent = '🍻';
+      if (title) title.textContent = '모임공지';
+      if (subtitle) subtitle.textContent = '모임 일정·참석 여부 확인';
     }
     if (state.open) {
       main.classList.add('gt-open'); document.body.classList.add('gt-page');
@@ -311,7 +330,7 @@
     catch(err){note('삭제 실패: '+displayError(err));}
   }
   document.addEventListener('click',e=>{
-    if(e.target.closest('#gt-menu')){e.preventDefault();e.stopPropagation();openPage();return;}
+    if(e.target.closest('#gt-menu') || e.target.closest('[data-gt-home-gatherings]')){e.preventDefault();e.stopPropagation();openPage();return;}
     if(!state.open && !$('#gt-modal'))return;
     if(e.target.closest('[data-page]')){closePage();return;}
     const action=e.target.closest('[data-gt-action]');
