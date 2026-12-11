@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="ko">
 <head>
@@ -35,64 +34,75 @@
   <link rel="shortcut icon" href="./favicon.ico?v=15">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=15">
 
-<!-- BROTHERS TC PWA 설정 -->
-<link rel="manifest" href="./manifest.webmanifest?v=33">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="브라더스">
+  <!-- BROTHERS TC PWA 설정 -->
+  <link rel="manifest" href="./manifest.webmanifest?v=33">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="브라더스">
 
   <!-- Site styles and application -->
   <link rel="stylesheet" href="styles.css">
-  <!-- PC 좌측 메뉴에서 홈만 숨기기 -->
-<style>
-  @media (min-width: 761px) {
-    .side .nav .nav-btn[data-page="home"] {
-      display: none !important;
-    }
-  }
-</style>
-  <script src="firebase-config.js"></script>
-    
-<!-- 브라더스 월간 명예의전당 v36 -->
-<script src="./hall-of-fame.js?v=36" defer></script>
 
-<script src="app.js?v=36" defer></script>
+  <style>
+    /* PC 좌측 메뉴에서 홈만 숨기기 */
+    @media (min-width: 761px) {
+      .side .nav .nav-btn[data-page="home"] {
+        display: none !important;
+      }
+    }
+
+    /* 명예의 전당: 아이콘과 제목만 부드럽게 강조. 카드 배경은 고정. */
+    .bro-hof-medal {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center;
+      animation: brothersMedalSoft 4s ease-in-out infinite !important;
+    }
+
+    .bro-hof-title {
+      animation: brothersTitleSoft 4s ease-in-out infinite !important;
+    }
+
+    @keyframes brothersMedalSoft {
+      0%, 55%, 100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: brightness(1);
+      }
+      28% {
+        opacity: .82;
+        transform: scale(1.08);
+        filter: brightness(1.35) drop-shadow(0 0 4px rgba(181, 245, 79, .55));
+      }
+    }
+
+    @keyframes brothersTitleSoft {
+      0%, 55%, 100% {
+        filter: brightness(1);
+        text-shadow: none;
+      }
+      28% {
+        filter: brightness(1.17);
+        text-shadow: 0 0 5px rgba(181, 245, 79, .3);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bro-hof-medal,
+      .bro-hof-title {
+        animation: none !important;
+      }
+    }
+  </style>
+
+  <script src="firebase-config.js"></script>
+  <!-- 브라더스 월간 명예의전당 v36 -->
+  <script src="./hall-of-fame.js?v=36" defer></script>
+  <script src="app.js?v=36" defer></script>
 
   <!-- 앱 설치 안내창 -->
-<script src="./install-pwa.js?v=33" defer></script>
-  
+  <script src="./install-pwa.js?v=33" defer></script>
   <script src="morning-weather.js?v=20" defer></script>
-
-  
-<style>
-/* 브라더스 12월 명예의 전당 트로피 깜빡임 */
-.bro-hof-card .bro-hof-medal {
-  display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
-  transform-origin: center;
-  animation: brothersTrophyBlink 2.8s infinite !important;
-}
-
-@keyframes brothersTrophyBlink {
-  0%, 7%, 45%, 100% {
-    opacity: 1;
-    transform: scale(1);
-    filter: brightness(1);
-  }
-  13%, 30% {
-    opacity: 0.12;
-    transform: scale(0.85);
-    filter: brightness(0.5);
-  }
-  21%, 37% {
-    opacity: 1;
-    transform: scale(1.16);
-    filter: brightness(2)
-      drop-shadow(0 0 12px #baff40);
-  }
-}
-</style>
-  
 </head>
 <body>
   <div id="app">
@@ -108,49 +118,5 @@
   </div>
   <div id="modalRoot"></div>
   <div id="toast" role="status" aria-live="polite"></div>
-<script src="./brotherstc_december_hof_glow_v4.js?v=4" defer></script>
-
-
-<script>
-(() => {
-  const animated = new WeakSet();
-
-  function blinkTrophy() {
-    document.querySelectorAll('.bro-hof-medal').forEach(el => {
-      if (animated.has(el)) return;
-      animated.add(el);
-
-      el.style.setProperty('animation', 'none', 'important');
-
-      el.animate([
-        {opacity: 1, transform: 'scale(1)', offset: 0},
-        {opacity: 0.05, transform: 'scale(.82)', offset: .13},
-        {opacity: 1, transform: 'scale(1.15)', offset: .24},
-        {opacity: 0.05, transform: 'scale(.82)', offset: .34},
-        {opacity: 1, transform: 'scale(1)', offset: .46},
-        {opacity: 1, transform: 'scale(1)', offset: 1}
-      ], {
-        duration: 2800,
-        iterations: Infinity,
-        easing: 'ease-in-out'
-      });
-    });
-  }
-
-  function start() {
-    blinkTrophy();
-    new MutationObserver(blinkTrophy).observe(
-      document.getElementById('app') || document.body,
-      {childList: true, subtree: true}
-    );
-  }
-
-  if (document.readyState === 'loading')
-    document.addEventListener('DOMContentLoaded', start);
-  else start();
-})();
-</script>
-
-  
 </body>
 </html>
