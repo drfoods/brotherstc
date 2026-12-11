@@ -109,5 +109,48 @@
   <div id="modalRoot"></div>
   <div id="toast" role="status" aria-live="polite"></div>
 <script src="./brotherstc_december_hof_glow_v4.js?v=4" defer></script>
+
+
+<script>
+(() => {
+  const animated = new WeakSet();
+
+  function blinkTrophy() {
+    document.querySelectorAll('.bro-hof-medal').forEach(el => {
+      if (animated.has(el)) return;
+      animated.add(el);
+
+      el.style.setProperty('animation', 'none', 'important');
+
+      el.animate([
+        {opacity: 1, transform: 'scale(1)', offset: 0},
+        {opacity: 0.05, transform: 'scale(.82)', offset: .13},
+        {opacity: 1, transform: 'scale(1.15)', offset: .24},
+        {opacity: 0.05, transform: 'scale(.82)', offset: .34},
+        {opacity: 1, transform: 'scale(1)', offset: .46},
+        {opacity: 1, transform: 'scale(1)', offset: 1}
+      ], {
+        duration: 2800,
+        iterations: Infinity,
+        easing: 'ease-in-out'
+      });
+    });
+  }
+
+  function start() {
+    blinkTrophy();
+    new MutationObserver(blinkTrophy).observe(
+      document.getElementById('app') || document.body,
+      {childList: true, subtree: true}
+    );
+  }
+
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+
+  
 </body>
 </html>
