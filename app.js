@@ -115,7 +115,7 @@
         import('https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js'),
         import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')]);
       const app=appMod.initializeApp(cfg);const db=fs.getFirestore(app); const authentication=auth.getAuth(app);
-      state.firebase={fs,auth,db,authentication};state.mode='cloud';state.ready=true;
+      state.firebase={fs,auth,db,authentication};window.BROTHERS_HOF?.connect(db,fs);state.mode='cloud';state.ready=true;
       const watch=(coll,key)=>fs.onSnapshot(fs.collection(db,coll),snap=>{state[key]=snap.docs.map(d=>({id:d.id,...d.data()}));if(!state.selectedEvent)selectDefaultEvent();render();},e=>{console.error(coll,e);toast('자료를 불러오지 못했습니다. Firebase 보안 규칙을 확인해 주세요.');});
       ['members','events','attendance','notices'].forEach(k=>state.unsubs.push(watch(k,k)));
       state.unsubs.push(fs.onSnapshot(fs.doc(db,'meta','settings'),snap=>{state.meta={...DEFAULTS,...(snap.data()||{})};render();},console.error));
