@@ -1,0 +1,26 @@
+name: BROTHERS TC - Monthly Hall of Fame Finalize
+on:
+  # Run hourly during last four dates, 17:07–23:07 Asia/Seoul.
+  # Python verifies it is actually the final calendar date. Repeats are harmless.
+  schedule:
+    - cron: '7 17-23 28-31 * *'
+      timezone: 'Asia/Seoul'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  finalize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Firebase Admin SDK
+        run: python -m pip install 'firebase-admin>=6.6,<8'
+      - name: Archive monthly attendance once
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: python scripts/finalize_monthly_hof.py
