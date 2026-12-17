@@ -15,6 +15,7 @@
   const idSafe = v => String(v || '').replace(/[^A-Za-z0-9_-]/g, '_');
   const state = {open:false,admin:false,ready:false,error:'',db:null,fs:null,auth:null,gatherings:[],members:[],selectedId:'',busy:false,draftExtras:[],editingId:null,selectedParticipant:''};
   const statuses = [{id:'yes',label:'참석',icon:'✓'},{id:'maybe',label:'미정',icon:'?'},{id:'no',label:'불참',icon:'×'}];
+  const DIRECT_ROUTE = '#gatherings'; // Shareable link for the separate gathering page
   const members = () => state.members.filter(m => m.active !== false).sort((a,b) => (Number(a.sortOrder)||999) - (Number(b.sortOrder)||999) || String(a.name).localeCompare(String(b.name),'ko'));
   const sortedEvents = () => [...state.gatherings].sort((a,b) => {
     const now = dateNow(); const af = String(a.date||'') >= now, bf = String(b.date||'') >= now;
@@ -184,8 +185,33 @@
     observer=new MutationObserver(() => installMenu());
     observer.observe(app,{childList:true,subtree:true});
   }
-  function openPage() {state.open=true;installMenu();render();window.scrollTo({top:0,behavior:'smooth'});}
-  function closePage() {state.open=false;installMenu();}
+  function openPage(updateUrl = true) {
+    // Only this separate gathering view changes the URL hash.
+    if (updateUrl && location.hash !== DIRECT_ROUTE) {
+      history.pushState(null, '', location.pathname + location.search + DIRECT_ROUTE);
+    }
+    state.open=true;
+    installMenu();
+    render();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function closePage(updateUrl = true) {
+    state.open=false;
+    installMenu();
+    // Leave the attendance/home application URL clean when navigating away.
+    if (updateUrl && location.hash === DIRECT_ROUTE) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }
+  function syncDirectRoute() {
+    if (location.hash === DIRECT_ROUTE) {
+      if (!state.open) openPage(false);
+    } else if (state.open) {
+      closePage(false);
+    }
+  }
+  window.addEventListener('popstate', syncDirectRoute);
+  window.addEventListener('hashchange', syncDirectRoute);
   async function connect() {
     const settings=cfg();
     if (!settings.firebase?.apiKey || !settings.firebase?.projectId) {state.error='Firebase 설정을 찾지 못했습니다. 기존 허브의 config.js를 확인해 주세요.';state.ready=true;render();return;}
@@ -348,6 +374,7 @@
     if(e.key==='Escape' && $('#gt-modal')){$('#gt-modal').remove();return;}
     if(e.key==='Enter' && e.target?.id==='gt-extra-input'){e.preventDefault();addExtra();}
   });
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{observeHub();connect();});
-  else {observeHub();connect();}
+  function boot() { observeHub(); connect(); syncDirectRoute(); }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+  else boot();
 })();
